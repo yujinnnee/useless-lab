@@ -83,7 +83,7 @@ export default function MandarinGame() {
  }
  return <main>
   <header className="lab-header"><button className={`sound-button ${sound.enabled ? 'on' : ''}`} onClick={sound.toggle} aria-pressed={sound.enabled}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/>{sound.enabled ? <path d="M15 8q5 4 0 8m3-11q8 7 0 14"/> : <path d="m16 9 6 6m0-6-6 6"/>}</svg>소리 {sound.enabled ? '켜짐' : '꺼짐'}</button></header>
-  <section className="intro"><h1>귤락 제거하기</h1></section>
+  <section className="intro"><h1>귤락 제거하기</h1>{assetState === 'ready' && <div className="instruction"><span className="instruction-line"/>{drag && !drag.returning ? drag.detached ? '놓으면 접시에 수집됩니다.' : '계속 당겨서 제거하세요.' : complete ? '귤락 제거 완료' : '흰 귤락을 집고 바깥쪽으로 당기세요.'}</div>}</section>
   <section className="workspace" aria-label="귤 손질 작업대">
 
    <svg ref={svg} className={`game-canvas ${pointer ? 'has-pointer' : ''}`} viewBox="0 0 600 610" onPointerDown={begin} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={() => { if (activePointer.current !== null) release(); }} onPointerLeave={() => { if (!pressed) setPointer(null); }} aria-label="흰 귤락을 잡고 바깥쪽으로 당겨 주세요">
@@ -99,7 +99,6 @@ export default function MandarinGame() {
     {smoothPointer.position && <Tweezers point={smoothPointer.position} closed={pressed}/>}
    </svg>
    {assetState === 'ready' && <div className="workspace-controls">
-    <div className="instruction"><span className="instruction-line"/>{drag && !drag.returning ? drag.detached ? '놓으면 접시에 수집됩니다.' : '계속 당겨서 제거하세요.' : complete ? '귤락 제거 완료' : '흰 귤락을 집고 바깥쪽으로 당기세요.'}</div>
     <button className="empty-plate" onClick={() => setPile([])} disabled={!pile.length}>접시 비우기 <span>↺</span></button>
    </div>}
    {drag && keyboard && <div className="keyboard-controls" onKeyDown={e => { if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = dragRef.current!; const p = { x: d.current.x + (e.key === 'ArrowRight' ? 18 : e.key === 'ArrowLeft' ? -18 : 0), y: d.current.y + (e.key === 'ArrowDown' ? 18 : e.key === 'ArrowUp' ? -18 : 0) }; const detached = d.detached || distance(p, d.start) >= d.strand.pull; if (detached && !d.detached) { setRemoved(old => new Set(old).add(d.strand.id)); sound.play('peel'); } updateDrag({ ...d, current: p, detached }); setPointer(p); } else if (e.key === 'Enter' || e.key === 'Escape') release(); }}><button autoFocus>방향키로 당기기 · Enter로 놓기</button></div>}

@@ -18,3 +18,6 @@ main{padding-bottom:48px}.count{margin-left:auto}
 .attached-pith{filter:drop-shadow(.25px .5px .25px #603f242b)}
 .lifted-pith{filter:drop-shadow(.8px 1.3px .6px #603f2433)}
 .pith-layer g[role=button]:focus-visible polyline{stroke:#658a47;stroke-opacity:.6}
+.intro .instruction{position:static;left:auto;bottom:auto;transform:none;justify-content:center;white-space:normal;margin:14px 0 0;line-height:1.7}
+.intro .instruction-line{flex-shrink:0}
+@media(max-width:700px){.intro .instruction{font-size:12px}}
