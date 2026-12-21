@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateMandarin, distance } from '../src/game/generator.ts';
+import { collectPith, PLATE } from '../src/game/collection.ts';
+import { PITH_PLACEMENTS } from '../src/game/pithPlacements.ts';
 import { PITH_SPECS } from '../src/game/pithAssets.ts';
 import { pullStrand, strandPoints, type Drag } from '../src/game/physics.ts';
 import { textureMesh, affineTriangle } from '../src/game/pithMesh.ts';
@@ -103,4 +105,53 @@ test('layout includes thick sheets and fine fibers with independent rotation and
  assert.ok(new Set(strands.map(s=>s.asset.id)).size>=18);
  assert.ok(new Set(strands.map(s=>s.rotation)).size>15);
  assert.ok(new Set(strands.map(s=>s.height)).size>10);
+});
+
+test('fresh seeds vary sprites and poses while the same seed stays reproducible',()=>{
+ const first=generateMandarin(42,assets),next=generateMandarin(43,assets);
+ assert.deepEqual(first,generateMandarin(42,assets));
+ assert.equal(first.strands.length,next.strands.length);
+ assert.ok(first.strands.some((s,i)=>s.asset.id!==next.strands[i].asset.id));
+ assert.ok(first.strands.every((s,i)=>distance(s.origin,next.strands[i].origin)>.01));
+ assert.ok(first.strands.some((s,i)=>s.height!==next.strands[i].height));
+});
+
+test('variation stays near the authored valleys and preserves each thickness class',()=>{
+ for(let seed=0;seed<100;seed++)for(const strand of generateMandarin(seed,assets).strands){
+  const [x,y,angle,height,variant]=PITH_PLACEMENTS[strand.id];
+  const center={x:strand.origin.x-Math.sin(strand.rotation)*strand.height/2,y:strand.origin.y+Math.cos(strand.rotation)*strand.height/2};
+  assert.ok(distance(center,{x,y})<=4.28);
+  assert.ok(Math.abs(strand.rotation-angle*Math.PI/180)<=4*Math.PI/180+1e-9);
+  assert.ok(strand.height>=height*.92&&strand.height<=height*1.08);
+  const original=assets.find(a=>a.id===variant)!;
+  assert.equal(strand.asset.kind,original.kind);
+  assert.ok(Math.abs(Math.log((strand.asset.width/strand.asset.height)/(original.width/original.height)))<.25);
+ }
+});
+
+test('collection starts at the plate center and preserves the release position',()=>{
+ const strand=fruit().strands[0],start=strand.points[0];
+ const points=strandPoints({strand,index:0,start,current:{x:start.x+90,y:start.y-50},detached:true});
+ const item=collectPith(strand,points,0);
+ assert.deepEqual(item.target,{x:PLATE.x,y:PLATE.y});
+ for(let i=0;i<points.length;i++){
+  near(item.strand.points[i].x+item.start.x,points[i].x);
+  near(item.strand.points[i].y+item.start.y,points[i].y);
+ }
+ assert.deepEqual(collectPith(strand,points,0),item,'emptying the plate restarts from center');
+});
+test('collected image meshes stay inside the plate as the central pile grows',()=>{
+ const strands=fruit().strands;
+ for(let i=0;i<strands.length;i++){
+  const s=strands[i],index=i%3===0?8:i%3===1?0:16,start=s.points[index];
+  const points=strandPoints({strand:s,index,start,current:{x:start.x+100,y:start.y-45},detached:true});
+  const item=collectPith(s,points,i),angle=item.rotation*Math.PI/180;
+  assert.ok(item.scale>0&&item.scale<=.68);
+  const mesh=textureMesh(item.strand.points,s.width,s.asset.width,s.asset.height,{points:s.restPoints,rotation:s.rotation,spine:s.asset.spine});
+  for(const t of mesh)for(const p of t.target){
+   const x=item.target.x+(p.x*Math.cos(angle)-p.y*Math.sin(angle))*item.scale;
+   const y=item.target.y+(p.x*Math.sin(angle)+p.y*Math.cos(angle))*item.scale;
+   assert.ok(((x-PLATE.x)/PLATE.rx)**2+((y-PLATE.y)/PLATE.ry)**2<=1+1e-8);
+  }
+ }
 });

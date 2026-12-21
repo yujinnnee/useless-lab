@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { distance, generateMandarin, FRUIT_IMAGE, type Point, type Strand } from '../game/generator';
 import { useSound } from '../game/useSound';
 import MandarinRenderer from './MandarinRenderer';
+import { collectPith } from '../game/collection';
 import { strandPoints, pullStrand, type Drag } from '../game/physics';
 import Pith from './PithStrand';
 import { decodePithAssets, PITH_SPECS, type PithAsset } from '../game/pithAssets';
@@ -9,7 +10,7 @@ import { bundledPithAssets } from '../game/pithAssetBundle';
 import { useSmoothPointer } from '../game/useSmoothPointer';
 import { findPith, PITH_HIT_RADIUS } from '../game/pithHitTest';
 
-type Collected = { strand: Strand; start: Point; target: Point; rotation: number; id: number };
+type Collected = { strand: Strand; start: Point; target: Point; rotation: number; scale: number; id: number };
 function Tweezers({ point, closed }: { point: Point; closed: boolean }) { return <g transform={`translate(${point.x} ${point.y}) rotate(-32)`} className="tweezers" pointerEvents="none"><path d={`M${closed ? -1 : -6} 0 Q-12 -36 -9 -88 Q-6 -104 0 -104 Q6 -104 9 -88 Q12 -36 ${closed ? 1 : 6} 0`} fill="none" stroke="#818b8b" strokeWidth="5"/><path d={`M${closed ? -1 : -6} 0 Q-12 -36 -9 -88 Q-6 -104 0 -104`} fill="none" stroke="#dbe1df" strokeWidth="2"/><path d="M-8 -67 L8 -67 M-9 -72 L9 -72 M-9 -77 L9 -77" stroke="#616c6c" strokeWidth="1.4"/></g>; }
 const timeLabel = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
 
@@ -62,9 +63,8 @@ export default function MandarinGame() {
   // Release from the visible grip position so the strand never jumps ahead.
   const current = raw && !raw.returning ? { ...raw, current: smoothPointer.current.current ?? raw.current } : raw;
   if (current?.detached) {
-   const points = strandPoints(current), center = points[Math.floor(points.length/2)];
-   const strand = { ...current.strand, points: points.map(p => ({ x: p.x - center.x, y: p.y - center.y })), deformed: true };
-   setPile(old => [...old, { strand, start: center, target: { x: 454 + Math.random() * 74, y: 527 + Math.random() * 22 }, rotation: Math.random() * 150 - 75, id: Date.now() + Math.random() }]);
+   const points=strandPoints(current);
+   setPile(old=>[...old,{...collectPith(current.strand,points,old.length),id:Date.now()+Math.random()}]);
    updateDrag(null); sound.play('drop');
   } else if (current && !current.returning) updateDrag({ ...current, returning: true });
   activePointer.current = null; setPressed(false); setKeyboard(false);
@@ -92,8 +92,8 @@ export default function MandarinGame() {
     <MandarinRenderer/>
     <g className="pith-layer">{fruit.strands.filter(s => !removed.has(s.id) && drag?.strand.id !== s.id).map(s => <g key={s.id} role="button" aria-label={`귤락 ${s.id + 1}, Enter 키로 집고 방향키로 당기기`} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setKeyboard(true); const p = s.points[0]; updateDrag({ strand: s, index: 0, start: p, current: p, detached: false }); setPointer(p); setPressed(true); if (started === null) setStarted(Date.now()); } }}><Pith strand={s}/><polyline points={s.points.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="transparent" strokeWidth="12"/></g>)}
     </g>
-    <g className="plate-group"><ellipse cx="492" cy="544" rx="83" ry="11" fill="#283d43" opacity=".18"/><ellipse cx="490" cy="533" rx="85" ry="26" fill="#536c73" stroke="#3c565e"/><ellipse cx="490" cy="531" rx="66" ry="17" fill="#344f58" stroke="#70868b"/>
-    {pile.map(item => <g key={item.id} className="collected" style={{ '--sx': `${item.start.x}px`, '--sy': `${item.start.y}px`, '--tx': `${item.target.x}px`, '--ty': `${item.target.y}px`, '--rotation': `${item.rotation}deg` } as CSSProperties}><Pith strand={item.strand}/></g>)}
+    <g className="plate-group"><ellipse cx="492" cy="544" rx="83" ry="11" fill="#947028" opacity=".16"/><ellipse cx="490" cy="533" rx="85" ry="26" fill="#f6ce58" stroke="#d4a533"/><ellipse cx="490" cy="531" rx="66" ry="17" fill="#dca92e" stroke="#ffe69a"/>
+    {pile.map(item => <g key={item.id} className="collected" style={{ '--sx': `${item.start.x}px`, '--sy': `${item.start.y}px`, '--tx': `${item.target.x}px`, '--ty': `${item.target.y}px`, '--rotation': `${item.rotation}deg`, '--scale': item.scale } as CSSProperties}><Pith strand={item.strand}/></g>)}
     <text x="490" y="587" textAnchor="middle" className="svg-note"><tspan className="plate-korean">오늘의 수확</tspan></text></g>
     <g className="drag-pith-layer">{drag && <Pith strand={drag.strand} points={strandPoints(pressed && !drag.returning && smoothPointer.position ? { ...drag, current: smoothPointer.position } : drag)} active/>}</g>
     {smoothPointer.position && <Tweezers point={smoothPointer.position} closed={pressed}/>}
