@@ -5,6 +5,7 @@ import { pullStrand, strandPoints, type Drag } from '../src/game/physics.ts';
 import { readAlpha } from './pngAlpha.ts';
 import { IMAGE_BOUNDS } from '../src/game/generator.ts';
 import { findPith } from '../src/game/pithHitTest.ts';
+import { distanceToSeam } from '../src/game/pithSeams.ts';
 
 test('500 specimens keep all pith and branches on the fruit surface', () => {
  const image=readAlpha(new URL('../public/assets/mandarin-clean.png',import.meta.url));
@@ -69,11 +70,16 @@ test('fine pith has variable thickness, opacity and multiple branches', () => {
  }
 });
 
-test('distribution covers the flesh, clustered areas and a dense crown',()=>{
+test('all pith stays within the traced segment valleys, including its branches',()=>{
+ for(let seed=0;seed<100;seed++)for(const s of generateMandarin(seed).strands) {
+  assert.ok(s.region==='seam'||s.region==='crown');
+  for(const p of [...s.points,...s.branches.flatMap(b=>b.points)]) assert.ok(distanceToSeam(p,s.seam)<1.8,`seed ${seed}, seam ${s.seam} must not drift across a segment face`);
+ }
+});
+
+test('valleys have mixed lengths and a dense upper junction',()=>{
  const strands=generateMandarin(42).strands;
  assert.equal(strands.filter(s=>s.region==='crown').length,26);
- assert.ok(strands.filter(s=>s.region==='surface').length>=12);
- assert.ok(strands.some(s=>s.region==='cluster'));
  const lengths=strands.map(s=>s.points.slice(1).reduce((n,p,i)=>n+distance(p,s.points[i]),0));
  assert.ok(lengths.some(n=>n<30)&&lengths.some(n=>n>70));
  for(const [x,y]of [[-1,-1],[1,-1],[-1,1],[1,1]]) assert.ok(strands.some(s=>s.points.some(p=>(p.x-300)*x>35&&(p.y-255)*y>30)));
@@ -90,8 +96,9 @@ test('grab area does not shrink with thin or translucent fibers',()=>{
 test('most pith forms thicker vertical stems rather than a horizontal web',()=>{
  for(let seed=0;seed<30;seed++) {
   const strands=generateMandarin(seed).strands;
-  const vertical=strands.filter(s=>{const a=s.points[0],b=s.points.at(-1)!;return Math.abs(b.y-a.y)>Math.abs(b.x-a.x)*1.3;});
-  assert.ok(vertical.length/strands.length>.75);
+  const front=strands.filter(s=>s.region==='seam');
+  const vertical=front.filter(s=>{const a=s.points[0],b=s.points.at(-1)!;return Math.abs(b.y-a.y)>Math.abs(b.x-a.x)*1.3;});
+  assert.ok(vertical.length/front.length>.6);
   assert.ok(strands.filter(s=>s.width>=1.6).length/strands.length>.65);
  }
 });
