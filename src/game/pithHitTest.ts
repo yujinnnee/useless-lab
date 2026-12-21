@@ -8,7 +8,7 @@ export function findPith(strands: Strand[], removed: Set<number>, pointer: Point
   if(removed.has(strand.id)) continue;
   for(let index=0;index<strand.points.length;index++) {
    const dist=distance(pointer,strand.points[index]);
-   if(dist<radius&&(!hit||dist<hit.dist)) hit={strand,index,dist};
+   if(dist<radius+strand.hitRadius&&(!hit||dist<hit.dist)) hit={strand,index,dist};
   }
  }
  return hit;

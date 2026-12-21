@@ -1,19 +1,19 @@
-import { memo } from 'react';
-import { path, type Point, type Strand } from '../game/generator';
-import { ribbon, offsetPoints, deformedBranches } from '../game/pithGeometry';
-
+﻿import { memo, useId } from 'react';
+import type { Point, Strand } from '../game/generator';
+import { affineTriangle, textureMesh } from '../game/pithMesh';
 function PithStrand({ strand, points = strand.points, active = false }: { strand: Strand; points?: Point[]; active?: boolean }) {
- const shape=ribbon(points,strand.widths),branches=deformedBranches(strand,points);
- return <g className={active?'lifted-pith':'attached-pith'} opacity={strand.opacity} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
-  <g fill="none" stroke="#68441f" opacity={active?.2:.24} transform={active?'translate(.8 1.3)':'translate(.25 .5)'}>
-   <path d={path(points)} strokeWidth={strand.width+.4}/>
-   {branches.map((b,i)=><path key={i} d={path(b.points)} strokeWidth={b.width+.25}/>)}
-  </g>
-  <path d={shape} fill="#f1e5ca"/>
-  {strand.fibers.map((offset,i)=><path key={i} d={path(offsetPoints(points,strand.widths,offset))} fill="none" stroke={i%2?'#c6b48e':'#fff4dc'} strokeWidth={i%2?.14:.22} opacity={i%2?.36:.8}/>)}
-  {branches.map((branch,i)=><g key={i}>
-   <path d={ribbon(branch.points,branch.points.map((_,j)=>Math.max(.045,branch.width*(1-j/(branch.points.length-1)))))} fill="#eee2c7"/>
-   <path d={path(branch.points)} stroke="#fbefd4" strokeWidth=".14" fill="none" opacity=".65"/>
+ const id=useId().replace(/:/g,'');
+ const { asset }=strand;
+ if (!active && !strand.deformed) {
+  return <g pointerEvents="none" opacity={strand.opacity} className="attached-pith" transform={`translate(${strand.origin.x} ${strand.origin.y}) rotate(${strand.rotation*180/Math.PI})`}>
+   <image href={asset.src} x={-strand.width/2} y={0} width={strand.width} height={strand.height} preserveAspectRatio="none"/>
+  </g>;
+ }
+ const mesh=textureMesh(points,strand.width,asset.width,asset.height,{points:strand.restPoints,rotation:strand.rotation,spine:asset.spine});
+ return <g pointerEvents="none" opacity={strand.opacity} className={active?'lifted-pith':'attached-pith'}>
+  {mesh.map(({source,target},i)=><g key={i}>
+   <defs><clipPath id={`${id}-${i}`} clipPathUnits="userSpaceOnUse"><polygon points={target.map(p=>`${p.x},${p.y}`).join(' ')}/></clipPath></defs>
+   <g clipPath={`url(#${id}-${i})`}><image href={asset.src} width={asset.width} height={asset.height} preserveAspectRatio="none" transform={`matrix(${affineTriangle(source,target).join(' ')})`}/></g>
   </g>)}
  </g>;
 }

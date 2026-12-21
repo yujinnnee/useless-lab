@@ -1,30 +1,48 @@
-# 귤락 제거하기
+﻿# 귤락 제거하기
 
-React + Vite + TypeScript로 구현한 정적 디지털 장난감입니다. 서버, 로그인, DB, 외부 API, 외부 이미지·폰트 없이 실행합니다. 플레이 상태는 메모리에만 존재하며 새로고침하면 초기화됩니다. 인증서는 사용자가 저장 버튼을 누를 때만 PNG 파일로 내려받습니다.
+React + Vite + TypeScript 정적 웹사이트입니다. 로그인·백엔드·DB·외부 API 없이 실행하며 플레이 데이터는 저장하지 않습니다.
+
+귤 본체는 기존 PNG·크기·색상을 유지합니다. 귤락은 사용자 첨부 시트에서 분리한 **투명 PNG 24개**를 사용합니다. **72개 독립 객체**로 크기·회전·위치를 달리 배치하고 잡은 위치부터 이미지 메시를 변형해 뜯어냅니다. 섬유를 그리는 절차적 SVG Path는 없습니다.
 
 ## 실행
 
-Node.js 22 이상을 권장합니다.
+Node.js 22 이상:
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 플레이합니다. Windows PowerShell에서 npm.ps1 실행 제한이 있으면 `npm.cmd install`, `npm.cmd run dev`를 사용합니다.
+http://127.0.0.1:5173 에서 실행됩니다. PowerShell 실행 정책에 걸리면 `npm.cmd`를 사용합니다.
 
 ## 조작
 
-- 마우스: 흰 귤락 가까이에서 누르고 당깁니다. 각 귤락의 저항 거리 이상 당겨야 떨어집니다. 클릭만으로는 제거되지 않습니다.
-- 터치: 귤락을 누른 채 드래그합니다. 터치 히트 영역은 확대되며, 당기는 동안 핀셋과 귤락이 손가락 위로 올라옵니다. 작업 영역에서는 페이지 스크롤을 막습니다.
-- 덜 당긴 채 놓으면 귤락이 원위치로 돌아옵니다. 다 떼어낸 뒤 놓으면 모양을 유지한 채 접시에 떨어집니다.
-- 키보드: Tab으로 귤락에 이동하고 Enter/Space로 집습니다. 방향키로 당기고 Enter로 놓습니다. Escape는 현재 잡은 귤락을 놓습니다.
-- 접시 비우기는 수집한 귤락만 치웁니다. 제거 진행률은 유지됩니다.
-- 소리는 기본 음소거이며 직접 켜야 Web Audio 효과음이 재생됩니다.
-- 새 귤을 가져오면 현재 연구·접시·타이머가 초기화됩니다.
-- 모두 제거하면 소요 시간과 완료 문구, 인증서 PNG 저장 버튼이 표시됩니다.
+- 마우스·터치로 귤락을 누르고 바깥으로 당깁니다. 클릭만으로는 제거되지 않습니다.
+- 덜 당긴 채 놓으면 원위치로 돌아갑니다. 완전히 떼어낸 뒤 놓으면 늘어진 이미지 모양을 유지하며 접시에 쌓입니다.
+- 터치 히트 영역은 확대되어 있고 조작 영역에서 페이지 스크롤을 막습니다. 핀셋은 당기는 동안 손가락보다 위로 올라갑니다.
+- 키보드는 Tab → Enter/Space로 잡고 방향키로 당긴 뒤 Enter/Escape로 놓습니다.
+- 접시 비우기는 수집물만 치웁니다. 새 귤은 진행률·타이머·접시를 초기화하고 수동 배치를 다시 사용합니다.
+- 소리는 기본 음소거입니다. 모두 제거하면 인증서를 PNG로 저장할 수 있습니다.
 
-## 검증 및 배포
+## 이미지 및 구조
+
+- `public/assets/mandarin-clean.png`: 변경하지 않은 본체 이미지. [본체 출처](docs/mandarin-asset.md).
+- `public/assets/pith/`: 실제 알파를 가진 귤락 PNG 24개. [출처·처리·파일 목록](docs/pith-assets.md).
+- `art/pith-sheet.png`: 사용자 첨부 시트에 ImageGen 배경 제거 편집을 적용한 작업본. [편집 내용](art/README.md).
+- `scripts/extract-pith.mjs`, `scripts/png.mjs`: 연결 성분별 분리·투명 여백·회전·섬유 중심 메타데이터 추출. `node scripts/extract-pith.mjs`로 재현합니다.
+- `src/game/pithCatalog.ts`: PNG 파일명·해상도·굵기 분류·섬유 중심.
+- `src/game/pithAssetBundle.ts`, `pithAssets.ts`: 상대 배포 경로 등록·이미지 디코딩과 크기 검사.
+- `src/game/pithPlacements.ts`: 본체 홈·꼭지에 맞춘 72개 수동 배치.
+- `src/game/generator.ts`: 이미지와 배치를 독립 게임 객체로 구성.
+- `src/game/pithMesh.ts`: 이미지 UV를 32개 삼각형으로 나누어 변형 좌표에 매핑.
+- `src/components/PithStrand.tsx`: 정지 시 이미지 1개, 드래그·수집 시 이미지 메시 렌더링.
+- `src/game/physics.ts`: 당김 저항·분리·늘어짐. 기존 게임 로직을 재사용합니다.
+- `src/game/pithHitTest.ts`, `useSmoothPointer.ts`: 확대 히트 영역과 부드러운 핀셋.
+- `src/components/MandarinGame.tsx`: Pointer Events·접시·진행·완료·인증서.
+
+레이어는 바닥 그림자 → 본체 → 부착 귤락 이미지 → 드래그 이미지 → 핀셋 순서입니다. 접시는 드래그 이미지 아래입니다. 귤락은 모두 제거 가능하며 제거한 자리에 새 장식이나 흔적을 추가하지 않습니다. 파일 누락·손상 시 대체 SVG를 그리지 않고 에셋 오류 상태를 표시합니다.
+
+## 검증·배포
 
 ```sh
 npm test
@@ -32,49 +50,10 @@ npm run build
 npm run preview
 ```
 
-`build`는 TypeScript 엄격 검사 후 `dist/`를 생성합니다. `dist/` 전체를 GitHub Pages, Cloudflare Pages, Netlify 등 정적 호스팅에 올리면 됩니다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`입니다. Vite의 상대 경로(`base: './'`) 설정으로 하위 경로 배포도 지원합니다. 서버 기능이나 환경 변수는 필요 없습니다. `index.html`을 파일로 직접 열기보다 HTTP 정적 서버를 사용하세요.
-
-### GitHub Pages 자동 배포
+TypeScript 검사 후 `dist/`를 생성합니다. `dist/` 전체를 정적 호스팅하면 됩니다. Vite `base: './'` 및 `.github/workflows/deploy-pages.yml`의 GitHub Pages 자동 배포 설정은 유지합니다. Pages Source는 GitHub Actions입니다.
 
 저장소: https://github.com/yujinnnee/useless-lab
 
-`.github/workflows/deploy-pages.yml`이 `main` 푸시 또는 수동 실행 시 Node.js 22에서 설치·검사·빌드 후 `dist`를 Pages에 배포합니다. 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정해야 합니다. 별도 토큰·환경 변수는 필요 없습니다.
+배포 주소: https://yujinnnee.github.io/useless-lab/
 
-예상 배포 주소: https://yujinnnee.github.io/useless-lab/
-
-`node_modules`, `dist`, 로컬 검증 결과는 커밋하지 않습니다. 귤 PNG는 저장소에 포함되므로 Pages에서도 외부 이미지 서버 없이 동작합니다.
-
-## 구조
-
-- `src/App.tsx`: 게임 진입점. 다른 미니게임을 추가할 때 게임 선택·라우팅을 연결하는 위치
-- `src/components/MandarinGame.tsx`: 독립 게임 화면, Pointer Events 입력, 진행·완료 상태, 접시·핀셋·귤락 UI와 인증서 출력
-- `src/components/MandarinRenderer.tsx`: 로컬 투명 PNG를 배치하는 이미지 레이어. 과육을 SVG/Canvas로 그리지 않으며 노이즈·색상 필터를 적용하지 않음
-- `public/assets/mandarin-clean.png`: 1254×1254 RGBA 실사풍 생성 이미지. 이미지 출처·제작 프롬프트·교체 규격은 `docs/mandarin-asset.md` 참조
-- `src/components/PithStrand.tsx`: 굵은 세로 줄기와 가는 잔가지가 섞인 아이보리 섬유·불투명도 변화·밀착 그림자. 부착 섬유는 메모이제이션하여 드래그 중 불필요한 재렌더링 방지
-- `src/game/pithGeometry.ts`: 가변 폭 리본과 섬유 경로, 가지 부착점 계산
-- `src/game/generator.ts`: 조각 사이 홈 안에서만 생성하는 seed 기반 귤락 배치. 표면 무작위 산포 없음. 길고 짧은 섬유가 홈을 따라 연결됨
-- `src/game/pithSeams.ts`: 원본 사진에서 직접 따라 그린 앞면 홈 5개·윗면 홈 4개. 귤락과 가지 모두 이 경로의 좁은 범위에 한정
-- `src/game/fruitSurface.ts`: 변경하지 않은 PNG 알파 실루엣에서 측정한 표면 경계. 귤락·가지가 외부로 벗어나지 않도록 제한
-- `src/game/pithHitTest.ts`: 시각적 두께·불투명도와 분리된 화면 픽셀 기준 마우스·터치 히트 판정
-- `src/game/physics.ts`: 저항, 분리 거리 판정, 잡은 점부터 벗겨지는 변형. UI 독립 순수 함수
-- `src/game/useSound.ts`: 외부 음원 없는 작은 합성 효과음
-- `src/styles.css`: 반응형 연구소 레이아웃, 낙하·수집 애니메이션, 모션 감소 설정 지원
-- `tests/generator.test.ts`: 500개 배치의 실제 PNG 알파 영역 검사, seed 재현성, 클릭 방지·분리·변형·양 끝 잡기·가변 두께 검사
-
-귤 본체는 기존 PNG·배치·크기·색상을 유지합니다. 새 귤을 가져오면 72–96개의 귤락 두께·불투명도·길이·분리 거리가 달라지며, 윗면 홈에는 26개를 배치합니다. 모든 귤락과 잔가지는 조각 사이 홈을 따라 생성되며 과육 면 위에 임의로 흩뿌리지 않습니다. 하나의 귤락에 붙은 여러 가지는 함께 제거됩니다. 얇은 자연 과육막은 기본 이미지의 일부이며, 별도로 추가한 귤락은 모두 제거 가능한 레이어입니다. 이미지 위에 제거 불가능한 흰 장식을 추가하지 않습니다. 잡힌 위치부터 순차적으로 벗겨지고, 떨어진 섬유는 집게 아래로 늘어지며 놓은 모양대로 접시에 수집됩니다.
-
-레이어는 바닥 그림자 → 실사 이미지 → 부착 귤락 → 드래그 귤락 → 핀셋 순서입니다. 접시 수집 레이어는 드래그 레이어 아래에 배치합니다. 터치는 기존 Pointer Events를 사용합니다.
-
-## 검증
-
-이번 실사 이미지 교체는 Chrome을 실행하지 않고 정적 합성 PNG로 시각 확인했습니다. 자동 검사와 TypeScript·프로덕션 빌드를 실행합니다. 실사 리소스는 상대 배포 경로(`BASE_URL`)를 사용하며 인증서도 같은 PNG를 직접 그립니다.
-
-다음은 이전 버전에서 확인한 브라우저 동작입니다. 이번 변경 이후 브라우저·실기기에서 다시 실행하지는 않았습니다.
-
-- Chrome에서 실제 마우스 드래그로 제거율·제거 개수 증가 확인
-- Chrome Pixel 9 터치 에뮬레이션에서 세로 레이아웃, 드래그 제거 및 작업 영역 스크롤 방지 확인
-- 짧게 당겼다 놓은 경우 제거되지 않고 복귀하는 동작 확인
-- 키보드로 34가닥을 모두 제거하여 100% 완료·소요 시간·수집 더미 확인
-- 인증서 PNG를 실제 다운로드하고 1400×1000 이미지의 귤·한글 문구·통계·날짜를 시각 확인
-
-물리 모바일 기기에서의 터치와 Safari 동작은 아직 검증하지 않았습니다.
+자동 검사에서 PNG 알파·분리 임계값·메시 UV 연속성·접시 수집 좌표·독립 히트 영역을 확인합니다. 브라우저 없이 실제 React 렌더러의 제거 전후·드래그 합성 PNG도 검수합니다. Chrome과 실기기는 이번 수정에서 실행하지 않았습니다.

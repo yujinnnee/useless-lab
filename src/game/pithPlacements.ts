@@ -1,0 +1,21 @@
+// Independent sprite poses measured against the unchanged fruit photograph.
+export const PITH_PLACEMENTS: readonly (readonly [number,number,number,number,string])[] = [
+ [247,184,64,36,'pith-long-01'],[218,191,55,38,'pith-fork-01'],[191,210,38,42,'pith-long-05'],[161,235,25,40,'pith-long-02'],
+ [143,266,7,40,'pith-fork-02'],[140,299,-9,42,'pith-long-03'],[147,330,-23,36,'pith-long-03'],[170,360,-39,34,'pith-network-02'],
+ [276,195,38,30,'pith-short-01'],[261,214,28,38,'pith-long-05'],[245,242,23,42,'pith-long-01'],[227,274,16,43,'pith-fork-03'],
+ [211,310,8,42,'pith-long-04'],[197,345,-6,35,'pith-network-03'],[205,380,-28,32,'pith-thin-02'],[223,405,-49,28,'pith-short-02'],
+ [301,205,0,34,'pith-long-06'],[302,234,0,37,'pith-network-01'],[302,266,0,40,'pith-long-02'],[300,301,2,40,'pith-long-01'],
+ [299,335,1,40,'pith-network-04'],[297,366,0,35,'pith-fork-01'],[297,394,-4,28,'pith-thin-01'],[300,408,0,18,'pith-short-03'],
+ [324,195,-38,30,'pith-thin-01'],[346,211,-29,39,'pith-long-05'],[370,238,-18,41,'pith-fork-02'],[385,272,-6,40,'pith-long-02'],
+ [388,306,2,40,'pith-membrane-01'],[383,340,10,38,'pith-long-03'],[373,372,15,35,'pith-long-03'],[360,403,21,24,'pith-thin-02'],
+ [351,185,-67,36,'pith-fork-03'],[383,197,-54,37,'pith-long-01'],[416,217,-38,40,'pith-long-05'],[449,244,-20,38,'pith-network-01'],
+ [469,276,0,36,'pith-thin-02'],[466,308,13,37,'pith-long-04'],[452,338,25,35,'pith-membrane-03'],[431,365,40,32,'pith-short-01'],
+ [289,168,-21,26,'pith-long-06'],[281,146,-30,28,'pith-long-02'],[267,128,-44,27,'pith-fork-01'],[245,121,-64,20,'pith-short-02'],
+ [308,168,21,25,'pith-thin-01'],[316,146,31,27,'pith-long-01'],[333,128,47,26,'pith-fork-02'],[353,121,67,20,'pith-short-03'],
+ [273,177,-55,26,'pith-fork-03'],[254,164,-65,29,'pith-long-02'],[233,157,-76,24,'pith-long-05'],[215,153,-88,20,'pith-thin-01'],
+ [326,177,57,26,'pith-network-01'],[347,164,65,28,'pith-long-03'],[369,156,76,24,'pith-long-03'],[389,154,88,20,'pith-thin-02'],
+ [294,184,6,20,'pith-membrane-02'],[308,184,-12,21,'pith-membrane-04'],[284,179,-34,21,'pith-tuft-01'],[319,179,34,20,'pith-network-02'],
+ [264,173,-61,18,'pith-short-01'],[336,173,61,18,'pith-short-02'],[277,150,-30,16,'pith-short-03'],[326,146,34,16,'pith-thin-01'],
+ [202,201,44,17,'pith-thin-02'],[155,249,15,20,'pith-short-01'],[202,326,7,20,'pith-short-02'],[301,285,1,21,'pith-short-03'],
+ [302,355,-1,19,'pith-thin-01'],[386,289,1,21,'pith-thin-02'],[460,289,-2,20,'pith-short-01'],[402,207,-49,20,'pith-short-02'],
+];
