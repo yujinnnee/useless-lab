@@ -50,7 +50,7 @@ npm run preview
 - `src/components/MandarinGame.tsx`: 독립 게임 화면, Pointer Events 입력, 진행·완료 상태, 접시·핀셋·귤락 UI와 인증서 출력
 - `src/components/MandarinRenderer.tsx`: 로컬 투명 PNG를 배치하는 이미지 레이어. 과육을 SVG/Canvas로 그리지 않으며 노이즈·색상 필터를 적용하지 않음
 - `public/assets/mandarin-clean.png`: 1254×1254 RGBA 실사풍 생성 이미지. 이미지 출처·제작 프롬프트·교체 규격은 `docs/mandarin-asset.md` 참조
-- `src/components/PithStrand.tsx`: 가는 아이보리 섬유, 여러 갈래의 가지·불투명도 변화·밀착 그림자. 부착 섬유는 메모이제이션하여 드래그 중 불필요한 재렌더링 방지
+- `src/components/PithStrand.tsx`: 굵은 세로 줄기와 가는 잔가지가 섞인 아이보리 섬유·불투명도 변화·밀착 그림자. 부착 섬유는 메모이제이션하여 드래그 중 불필요한 재렌더링 방지
 - `src/game/pithGeometry.ts`: 가변 폭 리본과 섬유 경로, 가지 부착점 계산
 - `src/game/generator.ts`: 홈·표면 전체·국소 뭉침·꼭지 주변을 구분한 seed 기반 귤락 배치. 길고 짧은 섬유와 얽힌 가지 혼합
 - `src/game/fruitSurface.ts`: 변경하지 않은 PNG 알파 실루엣에서 측정한 표면 경계. 귤락·가지가 외부로 벗어나지 않도록 제한

@@ -86,3 +86,12 @@ test('grab area does not shrink with thin or translucent fibers',()=>{
  assert.equal(findPith([thin],new Set([thin.id]),probe,13),null);
  assert.equal(findPith([thin],new Set(),{x:0,y:0},13),null);
 });
+
+test('most pith forms thicker vertical stems rather than a horizontal web',()=>{
+ for(let seed=0;seed<30;seed++) {
+  const strands=generateMandarin(seed).strands;
+  const vertical=strands.filter(s=>{const a=s.points[0],b=s.points.at(-1)!;return Math.abs(b.y-a.y)>Math.abs(b.x-a.x)*1.3;});
+  assert.ok(vertical.length/strands.length>.75);
+  assert.ok(strands.filter(s=>s.width>=1.6).length/strands.length>.65);
+ }
+});
