@@ -7,11 +7,12 @@ export function strandPoints(drag: Drag) {
  for(let i=1;i<strand.points.length;i++) lengths.push(lengths[i-1]+distance(strand.points[i-1],strand.points[i]));
  const reach=Math.max(lengths[index],lengths.at(-1)!-lengths[index]),front=peel*reach;
  return strand.points.map((p,i)=>{
-  if(detached) return {x:p.x+dx,y:p.y+dy};
   const along=Math.abs(lengths[i]-lengths[index]),u=Math.max(0,Math.min(1,(front-along)/Math.max(front*.7,.001)));
-  const weight=i===index?1:u*u*(3-2*u)*(1-peel**5)+peel**5;
+  const weight=detached||i===index?1:u*u*(3-2*u)*(1-peel**5)+peel**5;
   const bend=along<front?Math.sin(Math.PI*along/Math.max(front,.001))*amount*.16*(1-peel):0;
-  return {x:p.x+dx*weight-dy/Math.max(amount,1)*bend,y:p.y+dy*weight+dx/Math.max(amount,1)*bend};
+  // Lifted fibers progressively hang below the grip instead of translating rigidly.
+  const droop=detached?1:peel**3*weight;
+  return {x:p.x+dx*weight-dy/Math.max(amount,1)*bend-(p.x-start.x)*.65*droop,y:p.y+dy*weight+dx/Math.max(amount,1)*bend+(along*1.08-(p.y-start.y)*.92)*droop};
  });
 }
 export function pullStrand(current: Drag, target: Point): Drag {

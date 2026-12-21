@@ -7,7 +7,11 @@ export function ribbon(points: Point[], widths: number[]) {
  const left=offsetPoints(points,widths,.5),right=offsetPoints(points,widths,-.5).reverse();
  return `${path(left)} L${right[0].x},${right[0].y} ${path(right).replace(/^M[^C]*/, '')} Z`;
 }
-export function deformedBranch(strand: Strand, points: Point[]) {
- const original=strand.points[strand.branchAt], lifted=points[strand.branchAt];
- return strand.branch.map(p=>({x:p.x+lifted.x-original.x,y:p.y+lifted.y-original.y}));
+export function deformedBranches(strand: Strand, points: Point[]) {
+ return strand.branches.map(branch=>{
+  const original=strand.points[branch.at],lifted=points[branch.at],next=Math.min(points.length-1,branch.at+1);
+  const a=strand.points[next],b=points[next];
+  const turn=Math.atan2(b.y-lifted.y,b.x-lifted.x)-Math.atan2(a.y-original.y,a.x-original.x),cos=Math.cos(turn),sin=Math.sin(turn);
+  return {...branch,points:branch.points.map(p=>({x:lifted.x+(p.x-original.x)*cos-(p.y-original.y)*sin,y:lifted.y+(p.x-original.x)*sin+(p.y-original.y)*cos}))};
+ });
 }

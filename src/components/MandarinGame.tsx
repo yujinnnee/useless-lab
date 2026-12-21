@@ -4,8 +4,9 @@ import { useSound } from '../game/useSound';
 import MandarinRenderer from './MandarinRenderer';
 import { strandPoints, pullStrand, type Drag } from '../game/physics';
 import Pith from './PithStrand';
-import { deformedBranch } from '../game/pithGeometry';
+import { deformedBranches } from '../game/pithGeometry';
 import { useSmoothPointer } from '../game/useSmoothPointer';
+import { findPith, PITH_HIT_RADIUS } from '../game/pithHitTest';
 
 type Collected = { strand: Strand; start: Point; target: Point; rotation: number; id: number };
 function Tweezers({ point, closed }: { point: Point; closed: boolean }) { return <g transform={`translate(${point.x} ${point.y}) rotate(-32)`} className="tweezers" pointerEvents="none"><path d={`M${closed ? -1 : -6} 0 Q-12 -36 -9 -88 Q-6 -104 0 -104 Q6 -104 9 -88 Q12 -36 ${closed ? 1 : 6} 0`} fill="none" stroke="#818b8b" strokeWidth="5"/><path d={`M${closed ? -1 : -6} 0 Q-12 -36 -9 -88 Q-6 -104 0 -104`} fill="none" stroke="#dbe1df" strokeWidth="2"/><path d="M-8 -67 L8 -67 M-9 -72 L9 -72 M-9 -77 L9 -77" stroke="#616c6c" strokeWidth="1.4"/></g>; }
@@ -34,10 +35,9 @@ export default function MandarinGame() {
   if (activePointer.current !== null || event.button !== 0) return;
   activePointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId);
   const p = location(event); pointerOrigin.current = p; setPointer(p); setPressed(true); setKeyboard(false); sound.play('close');
-  let nearest: { strand: Strand; index: number; dist: number } | null = null;
-  const hitRadius = event.pointerType === 'touch' ? 22 * 600 / svg.current!.getBoundingClientRect().width : 13;
-  for (const strand of fruit.strands) if (!removed.has(strand.id)) strand.points.forEach((point, index) => { const dist = distance(p, point); if (dist < hitRadius && (!nearest || dist < nearest.dist)) nearest = { strand, index, dist }; });
-  const hit = nearest as { strand: Strand; index: number; dist: number } | null;
+  const type=event.pointerType==='touch'?'touch':event.pointerType==='pen'?'pen':'mouse';
+  const hitRadius=PITH_HIT_RADIUS[type]*600/svg.current!.getBoundingClientRect().width;
+  const hit=findPith(fruit.strands,removed,p,hitRadius);
   if (hit) { const start = hit.strand.points[hit.index]; updateDrag({ strand: hit.strand, index: hit.index, start, current: start, detached: false }); sound.play('grab'); if (started === null) setStarted(Date.now()); }
  }
  function move(event: PointerEvent<SVGSVGElement>) {
@@ -59,7 +59,7 @@ export default function MandarinGame() {
   const current = raw && !raw.returning ? { ...raw, current: smoothPointer.current.current ?? raw.current } : raw;
   if (current?.detached) {
    const points = strandPoints(current), center = points[Math.floor(points.length/2)];
-   const strand = { ...current.strand, points: points.map(p => ({ x: p.x - center.x, y: p.y - center.y })), branch: deformedBranch(current.strand,points).map(p=>({x:p.x-center.x,y:p.y-center.y})) };
+   const strand = { ...current.strand, points: points.map(p => ({ x: p.x - center.x, y: p.y - center.y })), branches: deformedBranches(current.strand,points).map(b=>({...b,points:b.points.map(p=>({x:p.x-center.x,y:p.y-center.y}))})) };
    setPile(old => [...old, { strand, start: center, target: { x: 454 + Math.random() * 74, y: 527 + Math.random() * 22 }, rotation: Math.random() * 150 - 75, id: Date.now() + Math.random() }]);
    updateDrag(null); sound.play('drop');
   } else if (current && !current.returning) updateDrag({ ...current, returning: true });

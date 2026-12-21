@@ -4,6 +4,7 @@ import { generateMandarin, distance } from '../src/game/generator.ts';
 import { pullStrand, strandPoints, type Drag } from '../src/game/physics.ts';
 import { readAlpha } from './pngAlpha.ts';
 import { IMAGE_BOUNDS } from '../src/game/generator.ts';
+import { findPith } from '../src/game/pithHitTest.ts';
 
 test('500 specimens keep all pith and branches on the fruit surface', () => {
  const image=readAlpha(new URL('../public/assets/mandarin-clean.png',import.meta.url));
@@ -11,9 +12,9 @@ test('500 specimens keep all pith and branches on the fruit surface', () => {
  assert.equal(image.alpha(0,0),0,'background must be transparent');
  for (let seed = 0; seed < 500; seed++) {
   const fruit = generateMandarin(seed);
-  assert.ok(fruit.strands.length >= 25 && fruit.strands.length <= 50);
+  assert.ok(fruit.strands.length >= 60 && fruit.strands.length <= 100);
   assert.equal(new Set(fruit.strands.map(s => s.id)).size, fruit.strands.length);
-  for (const s of fruit.strands) for (const p of [...s.points, ...s.branch]) {
+  for (const s of fruit.strands) for (const p of [...s.points, ...s.branches.flatMap(b=>b.points)]) {
    assert.ok(image.alpha((p.x-IMAGE_BOUNDS.x)/IMAGE_BOUNDS.size*image.width,(p.y-IMAGE_BOUNDS.y)/IMAGE_BOUNDS.size*image.height)>240,`pith must be on opaque fruit: seed ${seed}, strand ${s.id}`);
    assert.ok(s.pull > 40 && Number.isFinite(p.x) && Number.isFinite(p.y));
   }
@@ -34,13 +35,14 @@ test('a click or short tug cannot remove a strand; a full pull does', () => {
  assert.equal(detached.detached, true);
  assert.equal(pullStrand(detached, start).detached, true, 'removed pith stays detached');
 });
-test('grab point moves first; fully detached pith preserves its shape', () => {
+test('grab point moves first and detached fibers hang from the grip', () => {
  const strand = generateMandarin(12).strands[0], start = strand.points[6];
  const d: Drag = { strand, start, current: { x: start.x + 14, y: start.y }, index: 6, detached: false };
  const attached = strandPoints(d);
  assert.ok(distance(attached[6], strand.points[6]) > distance(attached[0], strand.points[0]));
  const loose = strandPoints({ ...d, detached: true });
- assert.ok(Math.abs(distance(loose[0], loose[12]) - distance(strand.points[0], strand.points[12])) < .0001);
+ assert.deepEqual(loose[6],d.current);
+ assert.ok(loose[0].y>d.current.y&&loose.at(-1)!.y>d.current.y,'both ends hang below a middle grip');
  assert.deepEqual(strandPoints({ ...d, current: start }), strand.points);
 });
 
@@ -55,13 +57,32 @@ test('both endpoints can be gripped and peel before the attached far end', () =>
  }
 });
 
-test('pith tapers at its ends and includes flat patches and fine branches', () => {
+test('fine pith has variable thickness, opacity and multiple branches', () => {
  const strands=generateMandarin(42).strands;
- assert.ok(strands.some(s=>Math.max(...s.widths)>2));
- assert.ok(strands.some(s=>s.branch.length>0));
+ assert.ok(strands.some(s=>Math.max(...s.widths)>1.5));
+ assert.ok(strands.some(s=>s.branches.length>=4));
+ assert.ok(Math.max(...strands.map(s=>s.opacity))-Math.min(...strands.map(s=>s.opacity))>.2);
  for(const s of strands) {
   assert.equal(s.widths.length,s.points.length);
   assert.ok(s.widths[0]<.2&&s.widths.at(-1)!<.2);
-  if(s.branch.length) assert.deepEqual(s.branch[0],s.points[s.branchAt]);
+  for(const b of s.branches) assert.deepEqual(b.points[0],s.points[b.at]);
  }
+});
+
+test('distribution covers the flesh, clustered areas and a dense crown',()=>{
+ const strands=generateMandarin(42).strands;
+ assert.equal(strands.filter(s=>s.region==='crown').length,26);
+ assert.ok(strands.filter(s=>s.region==='surface').length>=12);
+ assert.ok(strands.some(s=>s.region==='cluster'));
+ const lengths=strands.map(s=>s.points.slice(1).reduce((n,p,i)=>n+distance(p,s.points[i]),0));
+ assert.ok(lengths.some(n=>n<30)&&lengths.some(n=>n>70));
+ for(const [x,y]of [[-1,-1],[1,-1],[-1,1],[1,1]]) assert.ok(strands.some(s=>s.points.some(p=>(p.x-300)*x>35&&(p.y-255)*y>30)));
+});
+
+test('grab area does not shrink with thin or translucent fibers',()=>{
+ const s=generateMandarin(42).strands[0],p=s.points[16],probe={x:p.x+7,y:p.y};
+ const thin={...s,width:.08,widths:s.widths.map(()=>.08),opacity:.2};
+ assert.ok(findPith([thin],new Set(),probe,13));
+ assert.equal(findPith([thin],new Set([thin.id]),probe,13),null);
+ assert.equal(findPith([thin],new Set(),{x:0,y:0},13),null);
 });

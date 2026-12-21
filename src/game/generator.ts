@@ -1,5 +1,7 @@
 export type Point = { x: number; y: number };
-export type Strand = { id: number; points: Point[]; width: number; widths: number[]; pull: number; branch: Point[]; branchAt: number; fibers: number[] };
+import { onFruit } from './fruitSurface.ts';
+export type FiberBranch = { points: Point[]; at: number; width: number };
+export type Strand = { id: number; points: Point[]; width: number; widths: number[]; pull: number; branches: FiberBranch[]; fibers: number[]; opacity: number; region: 'seam' | 'surface' | 'cluster' | 'crown' };
 export type Mandarin = { seed: number; strands: Strand[]; scale: number };
 export const FRUIT_IMAGE = `${import.meta.env?.BASE_URL ?? './'}assets/mandarin-clean.png`;
 export const IMAGE_BOUNDS = { x: 100, y: 64, size: 400 };
@@ -20,25 +22,34 @@ function bezier(guide: Point[], t: number): Point {
  return { x:u**3*guide[0].x+3*u*u*t*guide[1].x+3*u*t*t*guide[2].x+t**3*guide[3].x, y:u**3*guide[0].y+3*u*u*t*guide[1].y+3*u*t*t*guide[2].y+t**3*guide[3].y };
 }
 export function generateMandarin(seed = Math.floor(Math.random() * 1e9)): Mandarin {
- const r = random(seed), strands: Strand[] = [];
- SEAMS.forEach((guide, lane) => {
-  const slots = lane >= 5 ? 3 + Math.floor(r()*3) : 4;
-  for (let slot = 0; slot < slots; slot++) {
-   const start = (slot + .08 + r()*.05) / slots, span = (.76+r()*.08)/slots;
-   const width = 2+r()*3.3, phase=r()*Math.PI*2, branchAt=8+Math.floor(r()*8);
-   const points = Array.from({length:25}, (_,i) => {
-    const t=start+span*i/24, p=bezier(guide,t), before=bezier(guide,Math.max(0,t-.005)), after=bezier(guide,Math.min(1,t+.005));
-    const len=Math.hypot(after.x-before.x,after.y-before.y), wobble=(Math.sin(i*.3+phase)*.5+Math.sin(i*.7+phase)*.12)*(lane>=5?.25:1);
-    return {x:100+p.x*400-(after.y-before.y)/len*wobble,y:64+p.y*400+(after.x-before.x)/len*wobble};
-   });
-   const flat = (lane+slot)%4===0;
-   const widths = points.map((_,i) => {const t=i/24; return Math.max(.10, Math.sin(Math.PI*t)**.6*width*(.67+.22*Math.sin(i*.55+phase))+(flat ? Math.exp(-(((t-.48)/.16)**2))*5 : 0));});
-   const anchor=points[branchAt], tangent=points[branchAt+1], angle=Math.atan2(tangent.y-anchor.y,tangent.x-anchor.x)+(r()>.5?1:-1)*(.2+r()*.2);
-   const branch = lane<5 && (lane+slot)%2===0 ? Array.from({length:8},(_,i)=>({x:anchor.x+Math.cos(angle)*i*1.55+Math.sin(i*.5)*.4,y:anchor.y+Math.sin(angle)*i*1.55})) : [];
-   const length=points.slice(1).reduce((sum,p,i)=>sum+distance(p,points[i]),0);
-   strands.push({id:strands.length,points,width,widths,pull:45+Math.min(60,length*.8),branch,branchAt,fibers:[-.27,.15,.38].slice(0,flat?3:2)});
+ const r = random(seed), strands: Strand[] = [], count=72+Math.floor(r()*25);
+ const clusters=[{x:220,y:245},{x:370,y:275},{x:290,y:355},{x:180,y:295}];
+ for(let id=0;id<count;id++) {
+  const region: Strand['region']=id<24?'seam':id>=count-26?'crown':id%3===0?'cluster':'surface';
+  const phase=r()*Math.PI*2, angle=region==='crown'?r()*Math.PI*2:Math.PI*.5+(r()-.5)*2.6;
+  const long=r()<.38, length=long?58+r()*62:15+r()*32;
+  let center:Point={x:150+r()*300,y:150+r()*245};
+  if(region==='cluster'){const c=clusters[id%clusters.length];center={x:c.x+(r()-.5)*25,y:c.y+(r()-.5)*25};}
+  if(region==='crown'){const a=r()*Math.PI*2,radius=15+r()*65;center={x:300+Math.cos(a)*radius,y:182+Math.sin(a)*radius*.5};}
+  const guide=SEAMS[id%SEAMS.length], begin=.03+r()*.66,span=Math.min(.96-begin,long?.26+r()*.19:.08+r()*.12);
+  const amplitude=1.2+r()*2.6;
+  const points=Array.from({length:33},(_,i)=>{
+   const t=i/32, curl=Math.sin(t*Math.PI*2+phase)*amplitude+Math.sin(t*Math.PI*7+phase)*.6;
+   if(region==='seam'){const p=bezier(guide,begin+t*span);return onFruit({x:100+p.x*400+curl,y:64+p.y*400+Math.sin(t*5+phase)*.7});}
+   return onFruit({x:center.x+Math.cos(angle)*(t-.5)*length-Math.sin(angle)*curl,y:center.y+Math.sin(angle)*(t-.5)*length+Math.cos(angle)*curl});
+  });
+  const width=.55+r()*1.25+(region==='crown'?.25:0), nodules=r()<.22;
+  const widths=points.map((_,i)=>{const t=i/32,taper=Math.min(1,.03+Math.sin(Math.PI*t)*2.8);return Math.max(.07,width*taper*(.66+.20*Math.sin(i*.9+phase))+(nodules?Math.exp(-(((t-.57)/.09)**2))*.8:0));});
+  const branches:FiberBranch[]=[];
+  const branchCount=region==='crown'||region==='cluster'?3+Math.floor(r()*4):1+Math.floor(r()*3);
+  for(let b=0;b<branchCount;b++){
+   const at=3+Math.floor(r()*26),a=points[at],next=points[at+1],direction=Math.atan2(next.y-a.y,next.x-a.x)+(b%2?1:-1)*(.55+r()*1.1),size=4+r()*(b%3===0?28:14);
+   const points2=Array.from({length:9},(_,j)=>{const t=j/8,w=Math.sin(t*Math.PI*2+phase)*t*1.4;return onFruit({x:a.x+Math.cos(direction)*size*t-Math.sin(direction)*w,y:a.y+Math.sin(direction)*size*t+Math.cos(direction)*w});});
+   branches.push({points:points2,at,width:width*(.24+r()*.36)});
   }
- });
+  const actualLength=points.slice(1).reduce((sum,p,i)=>sum+distance(p,points[i]),0);
+  strands.push({id,region,points,width,widths,pull:46+Math.min(80,actualLength*.72),branches,fibers:[-.28,.25],opacity:.64+r()*.34});
+ }
  return {seed,strands,scale:1};
 }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
