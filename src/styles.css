@@ -53,3 +53,5 @@ main{width:100%;max-width:800px;height:100svh;height:100dvh;margin:0 auto;paddin
 @media(max-width:420px){.count{width:100%;justify-content:space-between}.instruction{font-size:11px;gap:6px}.intro h1{font-size:27px}}
 @media(max-height:600px){main{gap:4px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}.intro h1{font-size:24px}.instruction{margin-top:4px}.progress-track,.bottom-row{margin-top:6px}.completion h2{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.collected{animation-duration:.01s}.progress-track>div,.tweezers path{transition:none}.completion{animation:none}}
+/* Prevent native mobile long-press overlays on the interactive SVG and its fibers. */
+.game-canvas,.game-canvas *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}

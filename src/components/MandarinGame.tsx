@@ -37,6 +37,7 @@ export default function MandarinGame() {
  function location(event: PointerEvent<SVGSVGElement>): Point { const matrix = svg.current!.getScreenCTM()!; const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()); return { x: p.x, y: p.y }; }
  function begin(event: PointerEvent<SVGSVGElement>) {
   if (activePointer.current !== null || event.button !== 0) return;
+  event.preventDefault();
   activePointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId);
   const p = location(event); pointerOrigin.current = p; setPointer(p); setPressed(true); setKeyboard(false);
   const type=event.pointerType==='touch'?'touch':event.pointerType==='pen'?'pen':'mouse';
@@ -86,7 +87,7 @@ export default function MandarinGame() {
   <section className="intro"><h1>귤락 제거하기</h1>{assetState === 'ready' && <div className="instruction"><span className="instruction-line"/>{drag && !drag.returning ? drag.detached ? '놓으면 접시에 수집됩니다.' : '계속 당겨서 제거하세요.' : complete ? '귤락 제거 완료' : '흰 귤락을 집고 바깥쪽으로 당기세요.'}</div>}</section>
   <section className="workspace" aria-label="귤 손질 작업대">
 
-   <svg ref={svg} className={`game-canvas ${pointer ? 'has-pointer' : ''}`} viewBox="0 0 600 610" onPointerDown={begin} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={() => { if (activePointer.current !== null) release(); }} onPointerLeave={() => { if (!pressed) setPointer(null); }} aria-label="흰 귤락을 잡고 바깥쪽으로 당겨 주세요">
+   <svg ref={svg} className={`game-canvas ${pointer ? 'has-pointer' : ''}`} viewBox="0 0 600 610" onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()} onPointerDown={begin} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={() => { if (activePointer.current !== null) release(); }} onPointerLeave={() => { if (!pressed) setPointer(null); }} aria-label="흰 귤락을 잡고 바깥쪽으로 당겨 주세요">
     <defs><radialGradient id="shadow"><stop stopColor="#313524" stopOpacity=".15"/><stop offset="1" stopColor="#313524" stopOpacity="0"/></radialGradient></defs>
     <ellipse cx="305" cy="433" rx="173" ry="26" fill="url(#shadow)"/>
     <MandarinRenderer/>
