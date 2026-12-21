@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { distance, generateMandarin, FRUIT_IMAGE, type Point, type Strand } from '../game/generator';
-import { useSound } from '../game/useSound';
 import MandarinRenderer from './MandarinRenderer';
 import { collectPith } from '../game/collection';
 import { strandPoints, pullStrand, type Drag } from '../game/physics';
@@ -30,7 +29,7 @@ export default function MandarinGame() {
  const [elapsed, setElapsed] = useState(0);
  const svg = useRef<SVGSVGElement>(null), dragRef = useRef<Drag | null>(null), activePointer = useRef<number | null>(null);
  const pointerOrigin = useRef<Point>({ x: 0, y: 0 });
- const sound = useSound(); const complete = fruit.strands.length > 0 && removed.size === fruit.strands.length;
+ const complete = fruit.strands.length > 0 && removed.size === fruit.strands.length;
  const percent = fruit.strands.length ? Math.round(removed.size / fruit.strands.length * 100) : 0;
  const updateDrag = (value: Drag | null) => { dragRef.current = value; setDrag(value); };
  useEffect(() => { if (started === null || complete) return; const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 500); return () => clearInterval(timer); }, [started, complete]);
@@ -39,22 +38,24 @@ export default function MandarinGame() {
  function begin(event: PointerEvent<SVGSVGElement>) {
   if (activePointer.current !== null || event.button !== 0) return;
   activePointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId);
-  const p = location(event); pointerOrigin.current = p; setPointer(p); setPressed(true); setKeyboard(false); sound.play('close');
+  const p = location(event); pointerOrigin.current = p; setPointer(p); setPressed(true); setKeyboard(false);
   const type=event.pointerType==='touch'?'touch':event.pointerType==='pen'?'pen':'mouse';
-  const hitRadius=PITH_HIT_RADIUS[type]*600/svg.current!.getBoundingClientRect().width;
+  const matrix=svg.current!.getScreenCTM()!;
+  const hitRadius=PITH_HIT_RADIUS[type]/Math.hypot(matrix.a,matrix.b);
   const hit=findPith(fruit.strands,removed,p,hitRadius);
-  if (hit) { const start = hit.strand.points[hit.index]; updateDrag({ strand: hit.strand, index: hit.index, start, current: start, detached: false }); sound.play('grab'); if (started === null) setStarted(Date.now()); }
+  if (hit) { const start = hit.strand.points[hit.index]; updateDrag({ strand: hit.strand, index: hit.index, start, current: start, detached: false }); if (started === null) setStarted(Date.now()); }
  }
  function move(event: PointerEvent<SVGSVGElement>) {
   if (activePointer.current !== null && event.pointerId !== activePointer.current) return;
   const p = location(event); const current = dragRef.current;
   if (!current || current.returning) { setPointer(p); return; }
-  const offset = event.pointerType === 'touch' ? 38 * 600 / svg.current!.getBoundingClientRect().width : 0;
+  const matrix=svg.current!.getScreenCTM()!;
+  const offset=event.pointerType==='touch'?38/Math.hypot(matrix.a,matrix.b):0;
   const target = { x: current.start.x + p.x - pointerOrigin.current.x, y: current.start.y + p.y - pointerOrigin.current.y };
   const next = pullStrand(current, target);
   // Visual lift is independent from the actual travel needed to detach a strand.
   next.current.y -= offset * Math.min(1, distance(current.start, target) / current.strand.pull);
-  if (next.detached && !current.detached) { setRemoved(old => new Set(old).add(current.strand.id)); sound.play('peel'); }
+  if (next.detached && !current.detached) { setRemoved(old => new Set(old).add(current.strand.id)); }
   updateDrag(next); setPointer(next.current);
  }
  function release(event?: PointerEvent<SVGSVGElement>) {
@@ -65,12 +66,12 @@ export default function MandarinGame() {
   if (current?.detached) {
    const points=strandPoints(current);
    setPile(old=>[...old,{...collectPith(current.strand,points,old.length),id:Date.now()+Math.random()}]);
-   updateDrag(null); sound.play('drop');
+   updateDrag(null);
   } else if (current && !current.returning) updateDrag({ ...current, returning: true });
   activePointer.current = null; setPressed(false); setKeyboard(false);
   if (event?.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
  }
- function fresh() { updateDrag(null); activePointer.current = null; setPressed(false); setPointer(null); setRemoved(new Set()); setPile([]); setStarted(null); setElapsed(0); setFruit(generateMandarin(undefined,assets)); sound.play('new'); }
+ function fresh() { updateDrag(null); activePointer.current = null; setPressed(false); setPointer(null); setRemoved(new Set()); setPile([]); setStarted(null); setElapsed(0); setFruit(generateMandarin(undefined,assets)); }
  async function certificate() {
   const canvas = document.createElement('canvas'); canvas.width = 1400; canvas.height = 1000; const ctx = canvas.getContext('2d')!;
   await document.fonts.ready; ctx.fillStyle = '#f8f9f6'; ctx.fillRect(0, 0, 1400, 1000); ctx.strokeStyle = '#b9bdb4'; ctx.strokeRect(45, 45, 1310, 910); ctx.textAlign = 'center';
@@ -82,7 +83,6 @@ export default function MandarinGame() {
   canvas.toBlob(b => { if (!b) return; const link = document.createElement('a'); const u = URL.createObjectURL(b); link.href = u; link.download = `귤락-제거-인증서-${fruit.seed}.png`; link.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); });
  }
  return <main>
-  <header className="lab-header"><button className={`sound-button ${sound.enabled ? 'on' : ''}`} onClick={sound.toggle} aria-pressed={sound.enabled}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/>{sound.enabled ? <path d="M15 8q5 4 0 8m3-11q8 7 0 14"/> : <path d="m16 9 6 6m0-6-6 6"/>}</svg>소리 {sound.enabled ? '켜짐' : '꺼짐'}</button></header>
   <section className="intro"><h1>귤락 제거하기</h1>{assetState === 'ready' && <div className="instruction"><span className="instruction-line"/>{drag && !drag.returning ? drag.detached ? '놓으면 접시에 수집됩니다.' : '계속 당겨서 제거하세요.' : complete ? '귤락 제거 완료' : '흰 귤락을 집고 바깥쪽으로 당기세요.'}</div>}</section>
   <section className="workspace" aria-label="귤 손질 작업대">
 
@@ -98,13 +98,10 @@ export default function MandarinGame() {
     <g className="drag-pith-layer">{drag && <Pith strand={drag.strand} points={strandPoints(pressed && !drag.returning && smoothPointer.position ? { ...drag, current: smoothPointer.position } : drag)} active/>}</g>
     {smoothPointer.position && <Tweezers point={smoothPointer.position} closed={pressed}/>}
    </svg>
-   {assetState === 'ready' && <div className="workspace-controls">
-    <button className="empty-plate" onClick={() => setPile([])} disabled={!pile.length}>접시 비우기 <span>↺</span></button>
-   </div>}
-   {drag && keyboard && <div className="keyboard-controls" onKeyDown={e => { if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = dragRef.current!; const p = { x: d.current.x + (e.key === 'ArrowRight' ? 18 : e.key === 'ArrowLeft' ? -18 : 0), y: d.current.y + (e.key === 'ArrowDown' ? 18 : e.key === 'ArrowUp' ? -18 : 0) }; const detached = d.detached || distance(p, d.start) >= d.strand.pull; if (detached && !d.detached) { setRemoved(old => new Set(old).add(d.strand.id)); sound.play('peel'); } updateDrag({ ...d, current: p, detached }); setPointer(p); } else if (e.key === 'Enter' || e.key === 'Escape') release(); }}><button autoFocus>방향키로 당기기 · Enter로 놓기</button></div>}
+   {drag && keyboard && <div className="keyboard-controls" onKeyDown={e => { if (e.key.startsWith('Arrow')) { e.preventDefault(); const d = dragRef.current!; const p = { x: d.current.x + (e.key === 'ArrowRight' ? 18 : e.key === 'ArrowLeft' ? -18 : 0), y: d.current.y + (e.key === 'ArrowDown' ? 18 : e.key === 'ArrowUp' ? -18 : 0) }; const detached = d.detached || distance(p, d.start) >= d.strand.pull; if (detached && !d.detached) { setRemoved(old => new Set(old).add(d.strand.id)); } updateDrag({ ...d, current: p, detached }); setPointer(p); } else if (e.key === 'Enter' || e.key === 'Escape') release(); }}><button autoFocus>방향키로 당기기 · Enter로 놓기</button></div>}
   </section>
   {assetState !== 'ready' && <p className="asset-status" role="status">{assetState === 'loading' ? '\uade4\ub77d \uc774\ubbf8\uc9c0 \ud655\uc778 \uc911' : '\uade4\ub77d \uc774\ubbf8\uc9c0 \uc5d0\uc14b\uc774 \ud544\uc694\ud569\ub2c8\ub2e4.'}</p>}
-  {assetState === 'ready' && <section className="progress-section" aria-label="제거 진행 상황"><div className="progress-top"><div><span className="section-label">귤락 제거율</span><strong>{percent}<small>%</small></strong></div><div className="count"><span>제거한 귤락 <b>{removed.size}</b></span><span>남은 귤락 <b>{fruit.strands.length - removed.size}</b></span></div></div><div className="progress-track" role="progressbar" aria-label="귤락 제거율" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${percent}%` }}/></div><div className="bottom-row"><button className="new-fruit" onClick={fresh}><span>↻</span> 새 귤 가져오기</button></div></section>}
+  {assetState === 'ready' && <section className="progress-section" aria-label="제거 진행 상황"><div className="progress-top"><div><span className="section-label">귤락 제거율</span><strong>{percent}<small>%</small></strong></div><div className="count"><span>제거한 귤락 <b>{removed.size}</b></span><span>남은 귤락 <b>{fruit.strands.length - removed.size}</b></span></div></div><div className="progress-track" role="progressbar" aria-label="귤락 제거율" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${percent}%` }}/></div><div className="bottom-row"><button className="empty-plate" onClick={() => setPile([])} disabled={!pile.length}>접시 비우기 <span>↺</span></button><button className="new-fruit" onClick={fresh}><span>↻</span> 새 귤 가져오기</button></div></section>}
   {complete && <section className="completion" aria-live="polite"><h2>귤락 제거 완료</h2><div className="completion-stats">100% <span>·</span> {removed.size}가닥 <span>·</span> {timeLabel(elapsed)}</div><button className="certificate" onClick={() => void certificate()}>귤락 제거 인증서 이미지 저장</button></section>}
  </main>;
 }
